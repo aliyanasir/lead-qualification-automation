@@ -1,0 +1,482 @@
+{
+  "name": "Lead Qualification & Response Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "16d09aef-ef05-4b2d-9f9d-0efff7cc18b5",
+              "name": "Full Name",
+              "value": "={{ $('Lead Intake Form').item.json['Full Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "9e836712-ff94-46e4-87f6-fa6ee724b66f",
+              "name": "=Email",
+              "value": "={{ $('Lead Intake Form').item.json['Email'] }}",
+              "type": "string"
+            },
+            {
+              "id": "51e835f5-74d3-4294-861e-3529a26d1299",
+              "name": "Phone Number",
+              "value": "={{ $('Lead Intake Form').item.json['Phone Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d7067196-c337-4c6e-b9e8-30bd26a2ff35",
+              "name": "Case Type",
+              "value": "={{ $('Lead Intake Form').item.json['Case Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "bd752732-abda-4d7e-94d9-ab481eeeac34",
+              "name": "Message",
+              "value": "={{ $('Lead Intake Form').item.json['Briefly describe your situation'] }}",
+              "type": "string"
+            },
+            {
+              "id": "7938b616-41dc-4148-99e1-439e7fd06bd6",
+              "name": "Classification",
+              "value": "={{ $('Classification Fields').item.json['Classification'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d0b5bc96-30ed-4cc9-a528-a75c37b04157",
+              "name": "Reasoning",
+              "value": "={{ $('Classification Fields').item.json['Reasoning'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6ded598c-8774-4ff6-a06d-4bf27581e3c3",
+              "name": "Drafted Reply",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "ef37cbd0-49c3-4bbf-bbad-55749eba94be",
+              "name": "Submitted At",
+              "value": "={{ $('Lead Intake Form').item.json['submittedAt'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        -176
+      ],
+      "id": "34d5ee35-0363-4b8e-ab15-ce52205594be",
+      "name": "Combine Data"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an intake specialist for a legal services company. Based on the following inquiry, classify this lead as Hot, Warm, or Cold, and explain your reasoning in one sentence.\n\nCase Type: {{ $json[\"Case Type\"] }}\nMessage: {{ $json[\"Briefly describe your situation\"] }}\n\nClassification rules:\n- Hot: urgent situation, clear case, ready to act now\n- Warm: genuine case but not urgent, or missing some details\n- Cold: vague inquiry, just researching, or doesn't fit our practice areas\n\nRespond in exactly this format:\nClassification: [Hot/Warm/Cold]\nReasoning: [one sentence explanation]"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -496,
+        -176
+      ],
+      "id": "29654665-3fce-4f3c-b7a5-c5dc7b5bc964",
+      "name": "Classify Lead",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3iOFQSPQAfkTY9sh",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c749ee00-a1d5-4ac8-91ff-6e872556f9d3",
+              "name": "Classification",
+              "value": "={{ $json.content.parts[0].text.match(/Classification:\\s*(Hot|Warm|Cold)/i)[1] }}",
+              "type": "string"
+            },
+            {
+              "id": "6b9391bc-a0da-49ab-bf8a-831fd0f24ad0",
+              "name": "Reasoning",
+              "value": "={{ $json.content.parts[0].text.match(/Reasoning:\\s*(.+)/i)[1] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -208,
+        -176
+      ],
+      "id": "c68ea377-5c55-411d-816e-81d117ea6fa7",
+      "name": "Classification Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a client communications specialist for a legal services company. Write a brief, professional reply email to this potential client based on their lead classification. Do not include a subject line — just the email body.\n\nClient Name: {{ $('Lead Intake Form').item.json['Full Name'] }}\nCase Type: {{ $('Lead Intake Form').item.json['Case Type'] }}\nTheir Message: {{ $('Lead Intake Form').item.json['Briefly describe your situation'] }}\nClassification: {{ $json.Classification }}\n\nTone instructions:\n- If Hot: convey urgency, offer to speak with them today, warm and reassuring\n- If Warm: friendly, offer to schedule a consultation this week\n- If Cold: polite and low-pressure, share general info, invite them to reach out when ready\n\nAddress them by name and sign off as \"The Legal Team\"."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -176
+      ],
+      "id": "e8bfc490-4c65-4469-b91f-100bc2303c9d",
+      "name": "Draft Reply",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3iOFQSPQAfkTY9sh",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Free Case Consultation Request",
+        "formDescription": "Tell us about your situation, and we'll get back to you shortly.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "you@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Case Type",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Car Accident"
+                  },
+                  {
+                    "option": "Divorce / Family Law"
+                  },
+                  {
+                    "option": "Business Dispute"
+                  },
+                  {
+                    "option": "Property / Real Estate"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Briefly describe your situation",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -656,
+        -176
+      ],
+      "id": "35b649de-654e-419a-b7a3-6174f07a5acb",
+      "name": "Lead Intake Form",
+      "webhookId": "23a7726a-dc0d-4f83-b5b8-fb6820170bbb"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1KSSDCViaB_tnJxrWGsIPL-OUfFeApz8xWxo6N4fvB6g",
+          "mode": "list",
+          "cachedResultName": "Lead Qualification Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KSSDCViaB_tnJxrWGsIPL-OUfFeApz8xWxo6N4fvB6g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1KSSDCViaB_tnJxrWGsIPL-OUfFeApz8xWxo6N4fvB6g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $json['Full Name'] }}",
+            "Email": "={{ $json['Email'] }}",
+            "Phone Number": "={{ $json['Phone Number'] }}",
+            "Case type": "={{ $json['Case Type'] }}",
+            "Message": "={{ $json['Message'] }}",
+            "Classification": "={{ $json['Classification'] }}",
+            "Reasoning": "=\t{{ $json['Reasoning'] }}",
+            "Drafted Reply": "={{ $json['Drafted Reply'] }}",
+            "Submitted": "={{ $json['Submitted At'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Case type",
+              "displayName": "Case type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Classification",
+              "displayName": "Classification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reasoning",
+              "displayName": "Reasoning",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Drafted Reply",
+              "displayName": "Drafted Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Submitted",
+              "displayName": "Submitted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        368,
+        -176
+      ],
+      "id": "a0d6dd37-f12d-4fc9-8284-569bb3571060",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dmfoGuFikUMg8I1e",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Combine Data').item.json['Email'] }}",
+        "subject": "Re: Your Free Case Consultation Request",
+        "message": "={{ $('Combine Data').item.json['Drafted Reply'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        -176
+      ],
+      "id": "dc24a6a6-3123-46bd-b510-fce751cbbb2a",
+      "name": "Send a message",
+      "webhookId": "18dbc1dd-d805-439d-8b6a-22b4a7d09b2b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pjE0YnPO09nxG84f",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Classify Lead": {
+      "main": [
+        [
+          {
+            "node": "Classification Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classification Fields": {
+      "main": [
+        [
+          {
+            "node": "Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Reply": {
+      "main": [
+        [
+          {
+            "node": "Combine Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Intake Form": {
+      "main": [
+        [
+          {
+            "node": "Classify Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Data": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e1a7ef06-7c96-4028-b96a-5486573d14f0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d581ef2922a46cab2048a3bc2911c1eef1c5c40724f82778cb5ce881651c9211"
+  },
+  "nodeGroups": [],
+  "id": "lHycDXUjEkY7bYQy",
+  "tags": []
+}
