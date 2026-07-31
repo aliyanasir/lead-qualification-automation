@@ -23,7 +23,8 @@ I worked on freelance platforms, where response speed to new postings often dete
 - Gmail API
 
 ## Workflow
-<img width="1159" height="568" alt="image" src="https://github.com/user-attachments/assets/c6dff9cb-0253-4cd0-801c-8a4e78d083f6" />
+<img width="1143" height="335" alt="image" src="https://github.com/user-attachments/assets/977ef754-d8e0-43ea-b66b-96fb61192ffe" />
+
 
 
 ## Dashboard
